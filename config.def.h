@@ -96,6 +96,9 @@ static const unsigned int USED_MODMASK = ShiftMask | ControlMask | Mod1Mask;
 /* abort the keyhandler */
 static const KeySym KEYHANDLER_ABORT = XK_Escape;
 
+/* animate gifs by default */
+static const int animate_by_default = 1;
+
 /* keyboard mappings for image and thumbnail mode: */
 static const keymap_t keys[] = {
 	/* modifiers    key               function              argument */
