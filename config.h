@@ -41,6 +41,8 @@ static const int    CC_STEPS        = 32;
 static const double GAMMA_MAX       = 10.0;
 static const double BRIGHTNESS_MAX  = 2.0;
 static const double CONTRAST_MAX    = 4.0;
+/* -CC_STEPS is fully desaturated (greyscale), 0 is unmodified */
+static const double SATURATION_MAX  = 2.0;
 
 /* command i_scroll pans image 1/PAN_FRACTION of screen width/height */
 static const int PAN_FRACTION = 5;
@@ -137,6 +139,20 @@ static const keymap_t keys[] = {
 	{ ControlMask,  XK_bracketleft,   g_change_brightness,  -1 },
 	{ 0,            XK_parenleft,     g_change_contrast,    -1 },
 	{ 0,            XK_parenright,    g_change_contrast,    +1 },
+	/* mpv-style color correction on the shifted number row: the keys sit in
+	 * the same physical positions as mpv's 1-6, but plain digits can't be
+	 * used here since main.c consumes them as the numeric command prefix.
+	 * NOTE: keysyms below are for the Irish/UK layout -- on a US layout
+	 * Shift+2 and Shift+3 are XK_at and XK_numbersign instead.
+	 */
+	{ 0,            XK_exclam,        g_change_contrast,    -1 },  /* Shift+1, mpv 1 */
+	{ 0,            XK_quotedbl,      g_change_contrast,    +1 },  /* Shift+2, mpv 2 */
+	{ 0,            XK_sterling,      g_change_brightness,  -1 },  /* Shift+3, mpv 3 */
+	{ 0,            XK_dollar,        g_change_brightness,  +1 },  /* Shift+4, mpv 4 */
+	{ 0,            XK_percent,       g_change_gamma,       -1 },  /* Shift+5, mpv 5 */
+	{ 0,            XK_asciicircum,   g_change_gamma,       +1 },  /* Shift+6, mpv 6 */
+	{ 0,            XK_ampersand,     g_change_saturation,  -1 },  /* Shift+7, mpv 7 */
+	{ 0,            XK_asterisk,      g_change_saturation,  +1 },  /* Shift+8, mpv 8 */
 
 	{ 0,            XK_h,             t_move_sel,           DIR_LEFT },
 	{ 0,            XK_Left,          t_move_sel,           DIR_LEFT },

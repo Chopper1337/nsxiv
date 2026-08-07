@@ -41,6 +41,8 @@ static const int    CC_STEPS        = 32;
 static const double GAMMA_MAX       = 10.0;
 static const double BRIGHTNESS_MAX  = 2.0;
 static const double CONTRAST_MAX    = 4.0;
+/* -CC_STEPS is fully desaturated (greyscale), 0 is unmodified */
+static const double SATURATION_MAX  = 2.0;
 
 /* command i_scroll pans image 1/PAN_FRACTION of screen width/height */
 static const int PAN_FRACTION = 5;

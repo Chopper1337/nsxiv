@@ -83,6 +83,7 @@ void img_init(img_t *img, win_t *win)
 	imlib_context_set_color_modifier(img->cmod);
 	img->brightness = 0;
 	img->contrast = 0;
+	img->saturation = 0;
 	img_change_color_modifier(img, options->gamma, &img->gamma);
 
 	img->ss.on = options->slideshow > 0;
@@ -424,11 +425,46 @@ static bool img_fit(img_t *img)
 	}
 }
 
+static double steps_to_range(int d, double max, double offset)
+{
+	return offset + d * ((d <= 0 ? 1.0 : (max - 1.0)) / CC_STEPS);
+}
+
+/* Saturate `im` in place. `im` must be a scratch image owned by the caller --
+ * never the image being viewed, as this rewrites pixel data. Each call works
+ * from a freshly blended copy, so repeated adjustments never compound.
+ */
+static void img_apply_saturation(Imlib_Image im, int w, int h, int steps)
+{
+	/* 8.8 fixed point; Rec.601 luma weights, scaled to sum to 256 */
+	const int s = steps_to_range(steps, SATURATION_MAX, 1.0) * 256 + 0.5;
+	uint32_t *data, *p, *end;
+
+	imlib_context_set_image(im);
+	if ((data = imlib_image_get_data()) == NULL)
+		return;
+
+	for (p = data, end = data + (size_t)w * h; p < end; p++) {
+		int r = (*p >> 16) & 0xFF, g = (*p >> 8) & 0xFF, b = *p & 0xFF;
+		int y = (77 * r + 150 * g + 29 * b) >> 8;
+
+		r = y + (((r - y) * s) >> 8);
+		g = y + (((g - y) * s) >> 8);
+		b = y + (((b - y) * s) >> 8);
+		*p = (*p & 0xFF000000) |
+		     (uint32_t)MIN(MAX(r, 0), 255) << 16 |
+		     (uint32_t)MIN(MAX(g, 0), 255) << 8 |
+		     (uint32_t)MIN(MAX(b, 0), 255);
+	}
+	imlib_image_put_back_data(data);
+}
+
 void img_render(img_t *img)
 {
 	win_t *win;
 	int sx, sy, sw, sh;
 	int dx, dy, dw, dh;
+	bool has_alpha;
 	Imlib_Image bg;
 
 	win = img->win;
@@ -477,8 +513,12 @@ void img_render(img_t *img)
 
 	/* manual blending, for performance reasons.
 	 * see https://phab.enlightenment.org/T8969#156167 for more details.
+	 *
+	 * saturation also needs this path: it is a per-pixel operation, so it
+	 * requires a scratch copy to write into. img->im is never touched.
 	 */
-	if (imlib_image_has_alpha()) {
+	has_alpha = imlib_image_has_alpha();
+	if (has_alpha || img->saturation != 0) {
 		if ((bg = imlib_create_image(dw, dh)) == NULL) {
 			error(0, ENOMEM, "Failed to create image");
 			goto fallback;
@@ -486,7 +526,9 @@ void img_render(img_t *img)
 		imlib_context_set_image(bg);
 		imlib_image_set_has_alpha(0);
 
-		if (img->alpha_layer) {
+		if (!has_alpha) {
+			/* opaque source covers bg entirely; no fill needed */
+		} else if (img->alpha_layer) {
 			int i, c, r;
 			uint32_t col[2] = { 0xFF666666, 0xFF999999 };
 			uint32_t *data = imlib_image_get_data();
@@ -510,6 +552,8 @@ void img_render(img_t *img)
 		imlib_context_set_operation(IMLIB_OP_COPY);
 		imlib_blend_image_onto_image(img->im, 0, sx, sy, sw, sh, 0, 0, dw, dh);
 		imlib_context_set_color_modifier(NULL);
+		if (img->saturation != 0)
+			img_apply_saturation(bg, dw, dh, img->saturation);
 		imlib_render_image_on_drawable(dx, dy);
 		imlib_free_image();
 		imlib_context_set_color_modifier(img->cmod);
@@ -719,11 +763,6 @@ void img_toggle_antialias(img_t *img)
 	imlib_context_set_image(img->im);
 	imlib_context_set_anti_alias(img->anti_alias);
 	img->dirty = true;
-}
-
-static double steps_to_range(int d, double max, double offset)
-{
-	return offset + d * ((d <= 0 ? 1.0 : (max - 1.0)) / CC_STEPS);
 }
 
 void img_update_color_modifiers(img_t *img)

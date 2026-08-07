@@ -502,6 +502,8 @@ static void update_info(void)
 			bar_put(r, "B%+d" BAR_SEP, img.brightness);
 		if (img.contrast)
 			bar_put(r, "C%+d" BAR_SEP, img.contrast);
+		if (img.saturation)
+			bar_put(r, "S%+d" BAR_SEP, img.saturation);
 		bar_put(r, "%3d%%" BAR_SEP, zoom_to_percent(img.zoom));
 		if (img.multi.cnt > 0) {
 			for (fn = 0, i = img.multi.cnt; i > 0; fn++, i /= 10)

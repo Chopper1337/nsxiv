@@ -200,6 +200,11 @@ struct img {
 	int gamma;
 	int brightness;
 	int contrast;
+	/* not part of cmod: imlib2 color modifiers are per-channel lookup
+	 * tables, which cannot express saturation (each output channel
+	 * depends on all three inputs). applied per-pixel at render time.
+	 */
+	int saturation;
 
 	scalemode_t scalemode;
 	float zoom;

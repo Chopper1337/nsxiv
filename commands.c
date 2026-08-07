@@ -250,6 +250,11 @@ bool cg_change_contrast(arg_t d)
 	return change_color_modifier(d, &img.contrast);
 }
 
+bool cg_change_saturation(arg_t d)
+{
+	return change_color_modifier(d, &img.saturation);
+}
+
 bool ci_navigate(arg_t n)
 {
 	if (prefix > 0)
